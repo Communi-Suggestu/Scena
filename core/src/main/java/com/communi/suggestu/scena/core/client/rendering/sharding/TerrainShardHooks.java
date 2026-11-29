@@ -4,8 +4,8 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
@@ -62,7 +62,7 @@ public final class TerrainShardHooks
             {
                 return false;
             }
-            final int stride = layer.pipeline().getVertexFormatBinding(0).getVertexSize();
+            final int stride = layer.vertexFormat().getVertexSize();
             final TerrainCpuBatch batch = state.cpuBatch();
             final boolean cpuSharded = batch != null && batch.hasLayer(layer);
             final List<ByteBuffer> sources = cpuSharded ? batch.buffers(layer) : List.of(vertices);
@@ -115,7 +115,7 @@ public final class TerrainShardHooks
             final TerrainLayerShards shards = access.scena$shards().layer(layer);
             if (shards != null)
             {
-                final int stride = layer.pipeline().getVertexFormatBinding(0).getVertexSize();
+                final int stride = layer.vertexFormat().getVertexSize();
                 for (int i = 1; i < shards.keys().size(); i++)
                 {
                     final SectionMesh key = shards.keys().get(i);
