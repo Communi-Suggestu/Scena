@@ -80,7 +80,8 @@ public class ForgeNetworkChannelManager implements INetworkChannelManager {
         final ForgeNetworkChannel.Registration<T, B> registration,
         final RegisterClientPayloadHandlersEvent event
     ) {
-        if (registration.direction().requiresClientHandler()) {
+        // Clientbound-only handlers are already registered by PayloadRegistrar.
+        if (registration.direction() == PayloadDirection.BOTH) {
             event.register(
                 registration.type(),
                 HandlerThread.NETWORK,
