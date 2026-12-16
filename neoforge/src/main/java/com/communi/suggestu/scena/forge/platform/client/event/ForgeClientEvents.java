@@ -12,7 +12,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.*;
@@ -68,7 +67,7 @@ public final class ForgeClientEvents implements IClientEvents {
                     new IExtractLevelRenderStateEvent.IRenderStateStore() {
                         @Override
                         public <T> void write(Identifier state, T value) {
-                            event.getRenderState().setRenderData(new ContextKey<>(state), value);
+                            event.getRenderState().setRenderData(RenderStateKeys.get(state), value);
                         }
                     }
             );
@@ -85,7 +84,7 @@ public final class ForgeClientEvents implements IClientEvents {
                     new ISubmitCustomGeometryEvent.IRenderStateStore() {
                         @Override
                         public <T> T read(Identifier identifier) {
-                            return event.getLevelRenderState().getRenderData(new ContextKey<>(identifier));
+                            return event.getLevelRenderState().getRenderData(RenderStateKeys.get(identifier));
                         }
                     }
             );

@@ -22,10 +22,16 @@ public abstract class ServerChunkCacheMixin {
 
     @Inject(
             method = "getChunk",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/server/level/ServerChunkCache;getChunkFutureMainThread(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Ljava/util/concurrent/CompletableFuture;",
-                    ordinal = 0),
+            at = {
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/server/level/ServerChunkCache;getChunkFutureMainThread(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Ljava/util/concurrent/CompletableFuture;",
+                            ordinal = 0),
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/server/level/ServerChunkCache;getChunkBlocking(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccess;",
+                            ordinal = 0)
+            },
             allow = 1,
             cancellable = true
     )
