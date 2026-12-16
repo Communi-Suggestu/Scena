@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -151,7 +150,7 @@ public final class FabricClientEvents implements IClientEvents {
                     @Override
                     public <T> void write(Identifier state, T value) {
                         final FabricRenderState fabricRenderState = context.levelState();
-                        fabricRenderState.setData(RenderStateDataKey.create(state::toString), value);
+                        fabricRenderState.setData(RenderStateKeys.get(state), value);
                     }
                 }
         ));
@@ -167,7 +166,7 @@ public final class FabricClientEvents implements IClientEvents {
                     @Override
                     public <T> T read(Identifier identifier) {
                         final FabricRenderState fabricRenderState = context.levelState();
-                        return fabricRenderState.getData(RenderStateDataKey.create(identifier::toString));
+                        return fabricRenderState.getData(RenderStateKeys.get(identifier));
                     }
                 }
         ));

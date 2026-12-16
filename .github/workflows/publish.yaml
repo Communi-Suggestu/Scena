@@ -64,4 +64,5 @@ jobs:
           generateReleaseNotes: 'true'
           name: ${{ steps.extract-major-minor.outputs.joined }}.${{ steps.extract-patch.outputs.count }}
           tag: ${{ steps.extract-major-minor.outputs.joined }}.${{ steps.extract-patch.outputs.count }}
+          commit: ${{ github.sha }}
 
