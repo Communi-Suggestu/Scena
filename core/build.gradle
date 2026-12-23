@@ -31,6 +31,10 @@ tableau {
     }
 }
 
+// Terrain sharding is not ported to MC 26.4.1 yet; see docs/porting/terrain-sharding-26.4.md.
+sourceSets.main.java.exclude 'com/communi/suggestu/scena/core/client/rendering/sharding/**'
+sourceSets.test.java.exclude 'com/communi/suggestu/scena/core/client/rendering/sharding/**'
+
 dependencies {
     api "com.communi-suggestu.saecularia-caudices:core:${project.property('communi.suggestu.saecularia.caudices.version')}"
 

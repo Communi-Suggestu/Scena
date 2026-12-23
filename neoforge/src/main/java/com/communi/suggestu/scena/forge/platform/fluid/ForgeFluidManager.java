@@ -1,25 +1,16 @@
 package com.communi.suggestu.scena.forge.platform.fluid;
 
-import com.communi.suggestu.scena.core.IScenaPlatform;
-import com.communi.suggestu.scena.core.dist.Dist;
-import com.communi.suggestu.scena.core.dist.DistExecutor;
 import com.communi.suggestu.scena.core.fluid.*;
 import com.communi.suggestu.scena.core.registries.deferred.IRegistrar;
 import com.communi.suggestu.scena.core.registries.deferred.IRegistryObject;
-import com.communi.suggestu.scena.forge.platform.ForgeScenaPlatform;
 import com.google.common.base.Suppliers;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -27,13 +18,18 @@ import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 public class ForgeFluidManager implements IFluidManager {
 
     private static final ForgeFluidManager INSTANCE = new ForgeFluidManager();
+
+    // MC 26.4.1: NeoForge removed the FluidType extension registry, so variant handlers can no
+    // longer be looked up per fluid type; they are tracked per fluid here instead.
+    private static final Map<Fluid, IFluidVariantHandler> FLUID_VARIANT_HANDLERS = new ConcurrentHashMap<>();
 
     public static ForgeFluidManager getInstance() {
         return INSTANCE;
@@ -46,18 +42,16 @@ public class ForgeFluidManager implements IFluidManager {
     public FluidRegistration registerFluidAndVariant(final Identifier name, final Supplier<FluidWithHandler> fluid, final Supplier<IFluidVariantHandler> variantHandler) {
         final IFluidVariantHandler handler = variantHandler.get();
 
-        final IRegistrar<FluidType> fluidTypeRegistrar = IRegistrar.create(NeoForgeRegistries.FLUID_TYPES.key(), name.getNamespace());
-        final IRegistryObject<FluidType, ?> fluidTypeRegistration = fluidTypeRegistrar.register(name.getPath(), () -> new ForgeFluidTypeDelegate(handler));
-
         final IRegistrar<Fluid> fluidRegistrar = IRegistrar.create(Registries.FLUID, name.getNamespace());
         final IRegistryObject<Fluid, ?> fluidRegistration = fluidRegistrar.register(name.getPath(), fluid);
 
-        return new FluidRegistration(fluidRegistration, Suppliers.memoize(() -> new ForgeFluidVariantHandlerDelegate(fluidTypeRegistration.get())));
+        FLUID_VARIANT_HANDLERS.put(fluidRegistration.get(), handler);
+        return new FluidRegistration(fluidRegistration, Suppliers.memoize(() -> handler));
     }
 
     @Override
     public Optional<IFluidVariantHandler> getVariantHandlerFor(final Fluid fluid) {
-        return Optional.of(new ForgeFluidVariantHandlerDelegate(fluid.getFluidType()));
+        return Optional.ofNullable(FLUID_VARIANT_HANDLERS.get(fluid));
     }
 
     @Override
@@ -114,7 +108,7 @@ public class ForgeFluidManager implements IFluidManager {
 
     @Override
     public Component getDisplayName(final Fluid fluid) {
-        return fluid.getFluidType().getDescription();
+        return fluid.defaultFluidState().createLegacyBlock().getBlock().getName();
     }
 
     @NotNull

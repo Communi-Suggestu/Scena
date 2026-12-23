@@ -7,7 +7,6 @@
   "refmap": "scena.refmap.json",
   "mixins": [
     "common.ChunkAccessMixin",
-    "common.FluidTypeFluidMixin",
     "common.LevelChunkMixin",
     "common.PlayerScopingMixin",
     "common.SingleBlockBlockReaderExtension",

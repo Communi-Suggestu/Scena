@@ -2,10 +2,10 @@ package com.communi.suggestu.scena.core.client.rendering.sharding;
 
 import java.nio.ByteBuffer;
 import java.util.List;
-import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.commands.RenderPass;
+import net.minecraft.client.renderer.DynamicGpuData;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
@@ -62,7 +62,7 @@ public final class TerrainShardHooks
             {
                 return false;
             }
-            final int stride = layer.vertexFormat().getVertexSize();
+            final int stride = layer.vertexBufferFaceSize() / 4;
             final TerrainCpuBatch batch = state.cpuBatch();
             final boolean cpuSharded = batch != null && batch.hasLayer(layer);
             final List<ByteBuffer> sources = cpuSharded ? batch.buffers(layer) : List.of(vertices);
@@ -105,32 +105,43 @@ public final class TerrainShardHooks
         return mesh;
     }
 
-    public static <T> boolean appendDraws(final Consumer<RenderPass.Draw<T>> append,
-                                     final RenderPass.Draw<T> first, final SectionMesh parent,
-                                     final ChunkSectionLayer layer, final SectionRenderDispatcher dispatcher)
+    public static boolean sharded(final SectionMesh mesh, final ChunkSectionLayer layer)
     {
-        append.accept(first);
-        if (parent instanceof TerrainMeshAccess access)
+        return mesh instanceof TerrainMeshAccess access && access.scena$shards().layer(layer) != null;
+    }
+
+    public static boolean appendDraws(final List<DynamicGpuData.ChunkSectionInfo> sectionInfos,
+                                      final List<DynamicGpuData.IndexedDraw> draws, final SectionMesh parent,
+                                      final ChunkSectionLayer layer, final SectionRenderDispatcher dispatcher,
+                                      final BlockPos renderOffset, final float visibility, final int formatSizeBytes)
+    {
+        if (!(parent instanceof TerrainMeshAccess access))
         {
-            final TerrainLayerShards shards = access.scena$shards().layer(layer);
-            if (shards != null)
-            {
-                final int stride = layer.vertexFormat().getVertexSize();
-                for (int i = 1; i < shards.keys().size(); i++)
-                {
-                    final SectionMesh key = shards.keys().get(i);
-                    final SectionRenderDispatcher.RenderSectionBufferSlice slice = dispatcher.getRenderSectionSlice(key, layer);
-                    if (slice == null)
-                    {
-                        throw new IllegalStateException("Published terrain shard has no GPU allocation");
-                    }
-                    final int base = Math.toIntExact(slice.vertexBufferOffset() / stride);
-                    append.accept(new RenderPass.Draw<>(first.slot(), slice.vertexBuffer(), null, null, 0,
-                        key.getSectionDraw(layer).indexCount(), base, first.uniformUploaderConsumer()));
-                }
-                TerrainShardStats.recordDrawsAppended(shards.keys().size() - 1);
-            }
+            return true;
         }
+        final TerrainLayerShards shards = access.scena$shards().layer(layer);
+        if (shards == null)
+        {
+            return true;
+        }
+        for (int i = 1; i < shards.keys().size(); i++)
+        {
+            final SectionMesh key = shards.keys().get(i);
+            final SectionRenderDispatcher.RenderSectionBufferSlice slice = dispatcher.getRenderSectionSlice(key, layer);
+            if (slice == null)
+            {
+                throw new IllegalStateException("Published terrain shard has no GPU allocation");
+            }
+            final SectionMesh.SectionDraw childDraw = key.getSectionDraw(layer);
+            final long faceCount = Long.divideUnsigned(childDraw.indexCount(), 6L);
+            final long bakedFaceStartOffset = slice.vertexBufferOffset() + faceCount * layer.vertexBufferFaceSize();
+            final int bufferStartOffset = (int) Long.divideUnsigned(slice.vertexBufferOffset(), formatSizeBytes);
+            final int bakedBufferOffset = (int) Long.divideUnsigned(bakedFaceStartOffset, formatSizeBytes);
+            sectionInfos.add(new DynamicGpuData.ChunkSectionInfo(
+                renderOffset.getX(), renderOffset.getY(), renderOffset.getZ(), visibility, bufferStartOffset, bakedBufferOffset));
+            draws.add(new DynamicGpuData.IndexedDraw(childDraw.indexCount(), 1, 0, 0, sectionInfos.size() - 1));
+        }
+        TerrainShardStats.recordDrawsAppended(shards.keys().size() - 1);
         return true;
     }
 }

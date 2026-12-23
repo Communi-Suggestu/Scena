@@ -26,10 +26,11 @@ public abstract class CompiledSectionMeshMixin implements TerrainMeshAccess
     }
 
     @Inject(
-        method = "<init>(Lnet/minecraft/client/renderer/chunk/TranslucencyPointOfView;Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;)V",
+        method = "<init>(Lnet/minecraft/client/renderer/chunk/TranslucencyPointOfView;Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;J)V",
         at = @At("RETURN")
     )
-    private void scena$cpuOwnership(final TranslucencyPointOfView view, final SectionCompiler.Results results, final CallbackInfo ci)
+    private void scena$cpuOwnership(final TranslucencyPointOfView view, final SectionCompiler.Results results,
+                                    final long compileTaskStartTimeNs, final CallbackInfo ci)
     {
         scena$shards.cpuBatch(((TerrainCpuResultAccess) (Object) results).scena$cpuBatch());
         TerrainCompileGeneration.attach(scena$shards);

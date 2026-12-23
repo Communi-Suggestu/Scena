@@ -14,7 +14,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ServerPacketListener;
+import net.minecraft.network.protocol.game.ServerGamePacketListener;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.slf4j.Logger;
@@ -114,7 +114,7 @@ public final class FabricNetworkChannel implements INetworkChannel {
     }
 
     @Override
-    public void sendToPlayer(CustomPacketPayload msg, ServerPacketListener listener) {
+    public void sendToPlayer(CustomPacketPayload msg, ServerGamePacketListener listener) {
         boolean send = false;
         if (CONFIG_TYPES.contains(msg.type()) && listener instanceof ServerConfigurationPacketListenerImpl packetListener) {
             ServerConfigurationNetworking.send(packetListener, msg);

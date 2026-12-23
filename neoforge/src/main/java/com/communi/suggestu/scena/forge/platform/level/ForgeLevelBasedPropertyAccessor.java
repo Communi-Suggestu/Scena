@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,10 +64,10 @@ public class ForgeLevelBasedPropertyAccessor implements ILevelBasedPropertyAcces
     }
 
     @Override
-    public SoundType getSoundType(final LevelReader levelReader, final BlockPos pos, final Entity entity)
+    public BlockSoundSet getSoundType(final LevelReader levelReader, final BlockPos pos, final Entity entity)
     {
         return levelReader.getBlockState(pos)
-          .getSoundType(levelReader, pos , entity);
+          .getSounds(levelReader);
     }
 
     @Override

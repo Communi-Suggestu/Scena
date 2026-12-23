@@ -9,7 +9,11 @@ import com.communi.suggestu.scena.forge.platform.client.model.unbaked.UnbakedCus
 import com.communi.suggestu.scena.forge.platform.event.EventBusEventEntryPoint;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.core.Registry;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -44,7 +48,7 @@ public final class ForgeClientEvents implements IClientEvents {
 
     @Override
     public IEventEntryPoint<IHudRenderEvent> getHUDRenderEvent() {
-        return EventBusEventEntryPoint.forge(RenderGuiEvent.Post.class, (event, handler) -> {
+        return EventBusEventEntryPoint.forge(RenderHudEvent.Post.class, (event, handler) -> {
             handler.handle(event.getGuiGraphics());
         });
     }
@@ -140,7 +144,7 @@ public final class ForgeClientEvents implements IClientEvents {
     @Override
     public IEventEntryPoint<IRegisterBlockStateModelEvent> getRegisterBlockStateModelEvent()
     {
-        return EventBusEventEntryPoint.mod(RegisterBlockStateModels.class, (forge, scena) -> scena.handle(new IRegisterBlockStateModelEvent.Registrar() {
+        return handler -> handler.handle(new IRegisterBlockStateModelEvent.Registrar() {
 
             @Override
             public <T extends BlockStateModel.Unbaked> void registerModel(final Identifier location, final MapCodec<T> codec)
@@ -153,23 +157,25 @@ public final class ForgeClientEvents implements IClientEvents {
                     wrapper.codec()
                 );
 
-                forge.registerModel(
+                Registry.register(
+                    NeoForgeClientRegistries.BLOCK_STATE_MODEL_TYPE,
                     location,
                     wrapper.codec()
                 );
             }
-        }));
+        });
     }
 
     @Override
     public IEventEntryPoint<IRegisterItemModelEvent> getRegisterItemModelEvent()
     {
-        return EventBusEventEntryPoint.mod(
-            RegisterItemModelsEvent.class,
-            (forge, scena) -> {
-                scena.handle(forge::register);
+        return handler -> handler.handle(new IRegisterItemModelEvent.Registrar() {
+            @Override
+            public <T extends ItemModel.Unbaked> void registerModel(final Identifier location, final MapCodec<T> codec)
+            {
+                Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, location, codec);
             }
-        );
+        });
     }
 
     @Override

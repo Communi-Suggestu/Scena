@@ -16,7 +16,7 @@ public record FluidInformation(Fluid fluid, long amount, DataComponentPatch data
 
     public FluidInformation withSource() {
         if (fluid instanceof FlowingFluid flowingFluid) {
-            return new FluidInformation(flowingFluid.getSource(), amount, data);
+            return new FluidInformation(flowingFluid.getSource().getType(), amount, data);
         }
 
         return this;

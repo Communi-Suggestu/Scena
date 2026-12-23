@@ -1,10 +1,10 @@
 package com.communi.suggestu.scena.core.client.rendering.sharding;
 
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 
 public interface TerrainBuilderAccess
 {
     int scena$vertexCount();
 
-    VertexFormat scena$format();
+    ChunkSectionLayer scena$layer();
 }

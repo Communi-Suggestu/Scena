@@ -6,6 +6,7 @@ import com.communi.suggestu.scena.fabric.platform.client.tooltip.TooltipUtils;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.Font;
+import com.communi.suggestu.scena.core.client.rendering.ScissorStackAccess;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -38,10 +39,6 @@ public class GuiGraphicsExtractorMixin implements IGuiGraphicsTooltipHandler, IE
     @Final
     public GuiRenderState guiRenderState;
 
-    @Shadow
-    @Final
-    public GuiGraphicsExtractor.ScissorStack scissorStack;
-
     @Inject(
             method = "setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V",
             at = @At("HEAD")
@@ -58,7 +55,7 @@ public class GuiGraphicsExtractorMixin implements IGuiGraphicsTooltipHandler, IE
         this.currentStack = ItemStack.EMPTY;
     }
 
-    @WrapMethod(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V")
+    @WrapMethod(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V")
     private void collectCustomComponentsInRenderTooltipInternal(
             Font font,
             List<ClientTooltipComponent> lines,
@@ -67,7 +64,7 @@ public class GuiGraphicsExtractorMixin implements IGuiGraphicsTooltipHandler, IE
             ClientTooltipPositioner positioner,
             @Nullable Identifier style,
             boolean replaceExisting,
-            boolean extraSpaceAfterFirstLine,
+            int linesBeforeExtraSpace,
             Operation<Void> original) {
         if (!this.currentStack.isEmpty()) {
             lines = new ArrayList<>(lines);
@@ -78,7 +75,7 @@ public class GuiGraphicsExtractorMixin implements IGuiGraphicsTooltipHandler, IE
             );
         }
 
-        original.call(font, lines, xo, yo, positioner, style, replaceExisting, extraSpaceAfterFirstLine);
+                original.call(font, lines, xo, yo, positioner, style, replaceExisting, linesBeforeExtraSpace);
     }
 
     @Override
@@ -95,6 +92,6 @@ public class GuiGraphicsExtractorMixin implements IGuiGraphicsTooltipHandler, IE
     @Override
     public ScreenRectangle currentScissorArea()
     {
-        return this.scissorStack.peek();
+        return ScissorStackAccess.peek(this);
     }
 }

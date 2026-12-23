@@ -20,14 +20,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ChunkStatusTasks.class)
 public class ChunkStatusTasksMixin {
 
-    @Unique
-    private static final String FULL_LAMBDA = "method_60553";
-
     @Inject(
             method = "lambda$full$0",
             at = @At("RETURN")
     )
-    private static void onProtoChunkToFullChunkComplete(ChunkAccess chunk, WorldGenContext context, GenerationChunkHolder holder, CallbackInfoReturnable<ChunkAccess> cir, @Local(name = "level") ServerLevel level, @Local(name = "levelChunk") LevelChunk levelChunk) {
+    private static void onProtoChunkToFullChunkComplete(@Local(name = "chunk") ChunkAccess chunk,
+                                                        @Local(name = "context") WorldGenContext context,
+                                                        @Local(name = "holder") GenerationChunkHolder holder,
+                                                        CallbackInfoReturnable<ChunkAccess> cir,
+                                                        @Local(name = "level") ServerLevel level,
+                                                        @Local(name = "levelChunk") LevelChunk levelChunk) {
         FabricGameEvents.CHUNK_LOAD.invoker().handle(level, levelChunk);
     }
 
@@ -38,7 +40,7 @@ public class ChunkStatusTasksMixin {
                     target = "Lnet/minecraft/world/level/chunk/LevelChunk;runPostLoad()V"
             )
     )
-    private static void wrapPostLoadToHandleLevelChunk(LevelChunk instance, Operation<Void> original, @Local(argsOnly = true) GenerationChunkHolder chunkHolder) {
+    private static void wrapPostLoadToHandleLevelChunk(LevelChunk instance, Operation<Void> original, @Local(name = "holder") GenerationChunkHolder chunkHolder) {
         try {
             if (chunkHolder instanceof ILoadingAwareChunkHolder loadingAwareChunkHolder)
                 loadingAwareChunkHolder.scena$setCurrentlyLoading(instance);
@@ -57,7 +59,7 @@ public class ChunkStatusTasksMixin {
                     target = "Lnet/minecraft/world/level/chunk/LevelChunk;registerAllBlockEntitiesAfterLevelLoad()V"
             )
     )
-    private static void wrapRegisterAllBlockEntitiesAfterLevelLoadToHandleLevelChunk(LevelChunk instance, Operation<Void> original, @Local(argsOnly = true) GenerationChunkHolder chunkHolder) {
+    private static void wrapRegisterAllBlockEntitiesAfterLevelLoadToHandleLevelChunk(LevelChunk instance, Operation<Void> original, @Local(name = "holder") GenerationChunkHolder chunkHolder) {
         try {
             if (chunkHolder instanceof ILoadingAwareChunkHolder loadingAwareChunkHolder)
                 loadingAwareChunkHolder.scena$setCurrentlyLoading(instance);

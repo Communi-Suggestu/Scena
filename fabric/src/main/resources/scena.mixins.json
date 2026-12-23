@@ -19,7 +19,7 @@
   ],
   "client": [
     "platform.client.AbstractClientPlayerScopingMixin",
-    "platform.client.AbstractContainerScreenMixin",
+    "platform.client.SlotWidgetMixin",
     "platform.client.AtlasManagerMixin",
     "platform.client.BlockColorsResourceRegistrationEventMixin",
     "platform.client.ClientChunkCacheChunkLoadMixin",

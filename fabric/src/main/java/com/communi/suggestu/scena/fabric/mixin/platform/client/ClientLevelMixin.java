@@ -3,8 +3,10 @@ package com.communi.suggestu.scena.fabric.mixin.platform.client;
 import com.communi.suggestu.scena.fabric.platform.client.effect.FabricEffectManager;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -25,10 +27,10 @@ public abstract class ClientLevelMixin
         method = "addDestroyBlockEffect",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;shouldSpawnTerrainParticles()Z"
+            target = "Lnet/minecraft/world/level/block/state/BlockState;isAir()Z"
         )
     )
-    private boolean shouldInvokeCustomDestroyParticleSpawn(final BlockState instance, final Operation<Boolean> original, final BlockPos pos) {
+    private boolean shouldInvokeCustomDestroyParticleSpawn(final BlockState instance, final Operation<Boolean> original, @Local final BlockPos pos) {
         if (!FabricEffectManager.getInstance().getDestroyEffectHandlerMap()
             .containsKey(instance.getBlock())) {
             return original.call(instance);
@@ -47,22 +49,26 @@ public abstract class ClientLevelMixin
         method = "addBreakingBlockEffects",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;shouldSpawnTerrainParticles()Z"
+            target = "Lnet/minecraft/world/level/block/state/BlockState;getRenderShape()Lnet/minecraft/world/level/block/RenderShape;"
         )
     )
-    private boolean shouldInvokeCustomHitParticleSpawn(final BlockState instance, final Operation<Boolean> original, final BlockPos pos, final Direction direction) {
+    private RenderShape shouldInvokeCustomHitParticleSpawn(final BlockState instance, final Operation<RenderShape> original,
+                                                           @Local final BlockPos pos, @Local final Direction direction) {
         if (!FabricEffectManager.getInstance().getHitEffectHandlerMap()
             .containsKey(instance.getBlock())) {
             return original.call(instance);
         }
 
-        final var destroyHandler = FabricEffectManager.getInstance().getHitEffectHandlerMap().get(instance.getBlock());
-        return !destroyHandler.addHitEffects(
+        final var hitHandler = FabricEffectManager.getInstance().getHitEffectHandlerMap().get(instance.getBlock());
+        if (!hitHandler.addHitEffects(
             instance,
             (Level) (Object) this,
             pos,
             direction,
-            this.minecraft.particleEngine
-        );
+            this.minecraft.particleEngine)) {
+            return original.call(instance);
+        }
+        // The handler took over particle spawning; suppress the vanilla hit particles.
+        return RenderShape.INVISIBLE;
     }
 }

@@ -6,8 +6,17 @@ import com.communi.suggestu.scena.fabric.platform.client.rendering.model.FabricM
 import com.communi.suggestu.scena.fabric.platform.client.tooltip.ClientTooltipComponentConverterRegistry;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
 public final class FabricRenderingManager implements IRenderingManager
@@ -45,7 +54,17 @@ public final class FabricRenderingManager implements IRenderingManager
     @Override
     public void registerBlockEntityRenderer(final Consumer<IBlockEntityRendererRegistrar> callback)
     {
-        callback.accept(BlockEntityRenderers::register);
+        callback.accept(new IBlockEntityRendererRegistrar() {
+            @Override
+            public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+                    final BlockEntityType<? extends T> type, final BlockEntityRendererProvider<T, S> provider) {
+                Registry.register(
+                    BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                    ResourceKey.create(ClientRegistries.BLOCK_ENTITY_RENDERER, Objects.requireNonNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type))),
+                    provider
+                );
+            }
+        });
     }
 
     @Override

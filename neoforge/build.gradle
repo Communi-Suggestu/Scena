@@ -47,6 +47,9 @@ dependencies {
 
 sourceSets.main.java.srcDir(rootProject.file('common/src/main/java'))
 sourceSets.main.resources.srcDir(rootProject.file('common/src/main/resources'))
+// Terrain sharding mixins are not ported to MC 26.4.1 yet; the plugin class stays compiled so the
+// mixin config can still load. See docs/porting/terrain-sharding-26.4.md.
+sourceSets.main.java.exclude 'com/communi/suggestu/scena/mixin/terrain/**Mixin.java'
 
 test {
     useJUnitPlatform()

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,7 +88,7 @@ public interface ILevelBasedPropertyAccessor extends CanBeGrassCheck {
      * @param entity The entity to get the sound type for.
      * @return The sound type of the blockstate on the given position for the given entity.
      */
-    SoundType getSoundType(final LevelReader levelReader, BlockPos pos, Entity entity);
+    BlockSoundSet getSoundType(final LevelReader levelReader, BlockPos pos, Entity entity);
 
     /**
      * Determines the explosion resistance of the blockstate in the given position against the given explosion.

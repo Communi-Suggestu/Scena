@@ -7,6 +7,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 import java.util.ArrayList;
@@ -25,7 +27,6 @@ public class ForgeColorManager implements IColorManager
     }
     
     private final List<Consumer<IColorManager.IBlockColorSetter>> blockColorSetters = Collections.synchronizedList(new ArrayList<>());
-    private final List<Consumer<IItemColorSetter>> itemColorSetters = Collections.synchronizedList(new ArrayList<>());
 
     private ForgeColorManager()
     {
@@ -46,7 +47,7 @@ public class ForgeColorManager implements IColorManager
     @Override
     public void setupItemColors(final Consumer<IItemColorSetter> configurator)
     {
-        itemColorSetters.add(configurator);
+        configurator.accept((name, source) -> Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, name, source));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -57,11 +58,4 @@ public class ForgeColorManager implements IColorManager
         );
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onItemColorHandler(final RegisterColorHandlersEvent.ItemTintSources event)
-    {
-        ForgeColorManager.getInstance().itemColorSetters.forEach(
-          c -> c.accept(event::register)
-        );
-    }
 }

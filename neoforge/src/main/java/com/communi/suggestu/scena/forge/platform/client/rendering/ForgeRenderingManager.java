@@ -3,27 +3,34 @@ package com.communi.suggestu.scena.forge.platform.client.rendering;
 import com.communi.suggestu.scena.core.client.models.IModelManager;
 import com.communi.suggestu.scena.core.client.rendering.IRenderingManager;
 import com.communi.suggestu.scena.core.client.tooltip.IClientTooltipComponentConverter;
+import com.mojang.serialization.MapCodec;
 import com.communi.suggestu.scena.core.fluid.FluidInformation;
 import com.communi.suggestu.scena.forge.platform.client.model.ForgeModelManager;
 import com.communi.suggestu.scena.forge.utils.Constants;
 import com.google.common.collect.Lists;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
-import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Objects;
 import java.util.function.Consumer;
-
-;
 
 @EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
 public class ForgeRenderingManager implements IRenderingManager
@@ -35,10 +42,7 @@ public class ForgeRenderingManager implements IRenderingManager
         return INSTANCE;
     }
 
-    private final List<Consumer<IBlockEntityRendererRegistrar>>             blockEntityRegistrars                     = Collections.synchronizedList(Lists.newArrayList());
-    private final List<Consumer<ISpecialModelRendererRegistrar>>            blockEntityWithoutLevelRegistrars         = Collections.synchronizedList(Lists.newArrayList());
     private final List<Consumer<IClientTooltipComponentConverterRegistrar>> clientTooltipComponentConverterRegistrars = Collections.synchronizedList(Lists.newArrayList());
-    private final AtomicBoolean                                                           registered = new AtomicBoolean(false);
 
     private ForgeRenderingManager()
     {
@@ -46,49 +50,35 @@ public class ForgeRenderingManager implements IRenderingManager
 
     @Override
     public void registerClientTooltipComponentConverter(Consumer<IClientTooltipComponentConverterRegistrar> callback) {
-        if (registered.get())
-        {
-            throw new IllegalStateException("Cannot register a client tooltip component converter after the client setup event has been fired.");
-        }
-
         clientTooltipComponentConverterRegistrars.add(callback);
     }
 
     @Override
     public void registerSpecialModelRenderer(final Consumer<ISpecialModelRendererRegistrar> callback)
     {
-        if (registered.get())
-        {
-            throw new IllegalStateException("Cannot register a block entity without level renderer after the client setup event has been fired.");
-        }
-
-        blockEntityWithoutLevelRegistrars.add(callback);
+        callback.accept(new ISpecialModelRendererRegistrar() {
+            @Override
+            public void register(final Identifier name, final MapCodec<? extends SpecialModelRenderer.Unbaked<?>> source)
+            {
+                Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, name, source);
+            }
+        });
     }
 
     @Override
     public void registerBlockEntityRenderer(final Consumer<IBlockEntityRendererRegistrar> callback)
     {
-        if (registered.get())
-        {
-            throw new IllegalStateException("Cannot register a block entity renderer after the client setup event has been fired.");
-        }
-
-        blockEntityRegistrars.add(callback);
-    }
-
-    @SubscribeEvent
-    public static void onRegisterBlockEntityWithoutLevelRenderers(final FMLClientSetupEvent event)
-    {
-        getInstance().registered.set(true);
-        getInstance().blockEntityRegistrars.forEach(callback -> callback.accept(BlockEntityRenderers::register));
-    }
-
-    @SubscribeEvent
-    public static void onRegisterSpecialBlockModelRenderer(RegisterSpecialModelRendererEvent event) {
-        getInstance().blockEntityWithoutLevelRegistrars
-            .forEach(consumer -> {
-                consumer.accept(event::register);
-            });
+        callback.accept(new IBlockEntityRendererRegistrar() {
+            @Override
+            public <T extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
+                    final BlockEntityType<? extends T> type, final BlockEntityRendererProvider<T, S> provider) {
+                Registry.register(
+                    BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                    ResourceKey.create(ClientRegistries.BLOCK_ENTITY_RENDERER, Objects.requireNonNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type))),
+                    provider
+                );
+            }
+        });
     }
 
     @SubscribeEvent

@@ -4,8 +4,6 @@ import com.communi.suggestu.scena.core.client.models.IModelManager;
 import com.communi.suggestu.scena.core.client.models.processing.DeconstructedModelPartComponent;
 import com.communi.suggestu.scena.core.util.SingleBlockBlockAndTintGetter;
 import com.communi.suggestu.scena.forge.platform.client.model.unbaked.UnbakedCustomModelWrapper;
-import com.communi.suggestu.scena.forge.utils.Constants;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
@@ -26,24 +24,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-@EventBusSubscriber(value = Dist.CLIENT, modid = Constants.MOD_ID)
 public final class ForgeModelManager implements IModelManager
 {
     private static final ForgeModelManager INSTANCE = new ForgeModelManager();
@@ -53,8 +44,6 @@ public final class ForgeModelManager implements IModelManager
         return INSTANCE;
     }
 
-    private final Collection<Consumer<IItemModelPropertyRegistrar>> modelPropertyRegistrars = Collections.synchronizedCollection(Lists.newArrayList());
-    private final AtomicBoolean registeredModelProperties = new AtomicBoolean(false);
 
     private final Map<
         MapCodec<? extends BlockStateModel.Unbaked>,
@@ -68,11 +57,19 @@ public final class ForgeModelManager implements IModelManager
     @Override
     public void registerItemModelProperty(final Consumer<IItemModelPropertyRegistrar> callback)
     {
-        if (registeredModelProperties.get()) {
-            throw new IllegalStateException("Cannot register item model property after model loading has started.");
-        }
+        callback.accept(new IItemModelPropertyRegistrar() {
+            @Override
+            public void registerRangeProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends RangeSelectItemModelProperty> property)
+            {
+                Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, name, property);
+            }
 
-        modelPropertyRegistrars.add(callback);
+            @Override
+            public void registerConditionalProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends ConditionalItemModelProperty> property)
+            {
+                Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, name, property);
+            }
+        });
     }
 
     @Override
@@ -155,41 +152,6 @@ public final class ForgeModelManager implements IModelManager
         }
     }
 
-    @SubscribeEvent
-    public static void onRegisterRangeSelectItemModelProperty(RegisterRangeSelectItemModelPropertyEvent event) {
-        getInstance().registeredModelProperties.set(true);
-        getInstance().modelPropertyRegistrars.forEach(registrar -> registrar.accept(new IItemModelPropertyRegistrar() {
-            @Override
-            public void registerRangeProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends RangeSelectItemModelProperty> property)
-            {
-                event.register(name, property);
-            }
-
-            @Override
-            public void registerConditionalProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends ConditionalItemModelProperty> property)
-            {
-                //Noop
-            }
-        }));
-    }
-
-    @SubscribeEvent
-    public static void onRegisterConditionalSelectItemModelProperty(RegisterConditionalItemModelPropertyEvent event) {
-        getInstance().registeredModelProperties.set(true);
-        getInstance().modelPropertyRegistrars.forEach(registrar -> registrar.accept(new IItemModelPropertyRegistrar() {
-            @Override
-            public void registerRangeProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends RangeSelectItemModelProperty> property)
-            {
-                //Noop
-            }
-
-            @Override
-            public void registerConditionalProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends ConditionalItemModelProperty> property)
-            {
-                event.register(name, property);
-            }
-        }));
-    }
 
     @Nullable
     public MapCodec<UnbakedCustomModelWrapper<?>> wrapUnbakedModelCodec(final MapCodec<? extends BlockStateModel.Unbaked> platformAgnosticCodec)

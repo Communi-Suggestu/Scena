@@ -6,7 +6,7 @@ import com.communi.suggestu.scena.core.network.PayloadPhase;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ServerPacketListener;
+import net.minecraft.network.protocol.game.ServerGamePacketListener;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.extensions.IServerCommonPacketListenerExtension;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -48,7 +48,7 @@ public class ForgeNetworkChannel implements INetworkChannel {
     }
 
     @Override
-    public void sendToPlayer(CustomPacketPayload msg, ServerPacketListener listener) {
+    public void sendToPlayer(CustomPacketPayload msg, ServerGamePacketListener listener) {
         if (!canSendTo(msg, listener)) {
             return;
         }
@@ -58,7 +58,7 @@ public class ForgeNetworkChannel implements INetworkChannel {
     }
 
     @Override
-    public boolean canSendTo(final CustomPacketPayload msg, final ServerPacketListener listener) {
+    public boolean canSendTo(final CustomPacketPayload msg, final ServerGamePacketListener listener) {
         if (!(listener instanceof IServerCommonPacketListenerExtension extension)) {
             return false;
         }

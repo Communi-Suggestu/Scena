@@ -6,11 +6,15 @@ import com.communi.suggestu.scena.core.client.rendering.sharding.TerrainShardHoo
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.renderpearl.api.commands.RenderPass;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.state.OptionsRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,18 +25,21 @@ public abstract class LevelRendererMixin
     @Shadow
     private SectionRenderDispatcher sectionRenderDispatcher;
 
+    @Shadow
+    private OptionsRenderState optionsRenderState;
+
     @WrapOperation(
-        method = "prepareChunkRenders(Lorg/joml/Matrix4fc;)Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;",
+        method = "extractSectionDrawGroups(ZLjava/util/List;Ljava/util/Map;)I",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionMesh;getSectionDraw(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;)Lnet/minecraft/client/renderer/chunk/SectionMesh$SectionDraw;")
     )
     private SectionMesh.SectionDraw scena$firstDraw(final SectionMesh mesh, final ChunkSectionLayer layer,
-                                                   final Operation<SectionMesh.SectionDraw> original)
+                                                    final Operation<SectionMesh.SectionDraw> original)
     {
         return original.call(TerrainShardHooks.first(mesh, layer), layer);
     }
 
     @WrapOperation(
-        method = "prepareChunkRenders(Lorg/joml/Matrix4fc;)Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;",
+        method = "extractSectionDrawGroups(ZLjava/util/List;Ljava/util/Map;)I",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;getRenderSectionSlice(Lnet/minecraft/client/renderer/chunk/SectionMesh;Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSectionBufferSlice;")
     )
     private SectionRenderDispatcher.RenderSectionBufferSlice scena$firstSlice(
@@ -43,16 +50,22 @@ public abstract class LevelRendererMixin
     }
 
     @WrapOperation(
-        method = "prepareChunkRenders(Lorg/joml/Matrix4fc;)Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;",
-        at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z", ordinal = 1)
+        method = "extractSectionDrawGroups(ZLjava/util/List;Ljava/util/Map;)I",
+        at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z", ordinal = 2)
     )
-    private boolean scena$drawChildren(final List<?> draws, final Object value, final Operation<Boolean> original,
-                                      @Local final SectionMesh mesh, @Local final ChunkSectionLayer layer)
+    private boolean scena$drawChildren(final List<DynamicGpuData.IndexedDraw> draws, final Object value,
+                                       final Operation<Boolean> original,
+                                       @Local final SectionRenderDispatcher.RenderSection section,
+                                       @Local final SectionMesh mesh, final ChunkSectionLayer layer,
+                                       @Local final BlockPos renderOffset,
+                                       final List<DynamicGpuData.ChunkSectionInfo> sectionInfos)
     {
-        if (!(value instanceof RenderPass.Draw<?> draw))
+        if (!(value instanceof DynamicGpuData.IndexedDraw) || !TerrainShardHooks.sharded(mesh, layer))
         {
-            throw new IllegalStateException("Expected a native terrain draw");
+            return original.call(draws, value);
         }
-        return TerrainShardHooks.appendDraws(next -> original.call(draws, next), draw, mesh, layer, sectionRenderDispatcher);
+        final float visibility = section.getVisibility(Util.getMillis(), Util.toMillis(optionsRenderState.chunkSectionFadeInTime));
+        return TerrainShardHooks.appendDraws(sectionInfos, draws, mesh, layer, sectionRenderDispatcher,
+                                             renderOffset, visibility, BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize());
     }
 }

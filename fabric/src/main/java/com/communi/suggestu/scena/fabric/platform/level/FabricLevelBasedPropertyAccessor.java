@@ -10,7 +10,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BeaconBeamBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,14 +86,14 @@ public final class FabricLevelBasedPropertyAccessor implements ILevelBasedProper
         }
 
         if (blockState.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
-            return beaconBeamBlock.getColor().getTextureDiffuseColor();
+            return beaconBeamBlock.getColor();
         }
 
         return null;
     }
 
     @Override
-    public SoundType getSoundType(final LevelReader levelReader, final BlockPos blockPos, final Entity entity)
+    public BlockSoundSet getSoundType(final LevelReader levelReader, final BlockPos blockPos, final Entity entity)
     {
         final BlockState blockState = levelReader.getBlockState(blockPos);
         if (blockState.getBlock() instanceof IBlockWithWorldlyProperties blockWithWorldlyProperties) {
@@ -102,7 +102,7 @@ public final class FabricLevelBasedPropertyAccessor implements ILevelBasedProper
             );
         }
 
-        return blockState.getSoundType();
+        return blockState.getSounds(levelReader);
     }
 
     @Override

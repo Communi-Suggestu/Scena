@@ -153,7 +153,7 @@ public class FabricFluidManager implements IFluidManager
             //We have a flowing fluid.
             //Let's make a none flowing variant of it.
             if (fluid.getFluid() instanceof FlowingFluid flowingFluid) {
-                return makeInformation(FluidVariant.of(flowingFluid.getSource(), fluid.getComponentsPatch()), count);
+                return makeInformation(FluidVariant.of(flowingFluid.getSource().getType(), fluid.getComponentsPatch()), count);
             }
         }
 

@@ -4,19 +4,7 @@
   "package": "com.communi.suggestu.scena.mixin.terrain",
   "plugin": "com.communi.suggestu.scena.mixin.terrain.TerrainShardingMixinPlugin",
   "compatibilityLevel": "JAVA_25",
-  "client": [
-    "StagingBufferMixin",
-    "UberGpuBufferMixin",
-    "SectionUberBuffersMixin",
-    "CompiledSectionMeshMixin",
-    "SectionRenderDispatcherMixin",
-    "RenderSectionMixin",
-    "CompileTaskMixin",
-    "LevelRendererMixin",
-    "BufferBuilderMixin",
-    "CpuSectionCompilerMixin",
-    "SectionCompilerResultsMixin"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   },

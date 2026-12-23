@@ -8,7 +8,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
@@ -73,22 +72,12 @@ public class SingleBlockLevelReader extends SingleBlockBlockAndLightGetter imple
 
     @NotNull
     @Override
-    public BiomeManager getBiomeManager()
+    public Holder<@NotNull Biome> getUncachedBiome(final int x, final int y, final int z)
     {
         if (this.reader == null)
             throw new IllegalStateException("No reader available.");
 
-        return this.reader.getBiomeManager();
-    }
-
-    @NotNull
-    @Override
-    public Holder<@NotNull Biome> getUncachedNoiseBiome(final int x, final int y, final int z)
-    {
-        if (this.reader == null)
-            throw new IllegalStateException("No reader available.");
-
-        return this.reader.getUncachedNoiseBiome(x, y, z);
+        return this.reader.getUncachedBiome(x, y, z);
     }
 
     @Override

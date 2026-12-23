@@ -16,7 +16,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.registries.GameData;
 
 public class ForgeRegistryManager implements IPlatformRegistryManager
 {
@@ -56,7 +55,7 @@ public class ForgeRegistryManager implements IPlatformRegistryManager
     @Override
     public IdMapper<BlockState> getBlockStateIdMap()
     {
-        return GameData.getBlockStateIDMap();
+        return Block.BLOCK_STATE_REGISTRY;
     }
 
     @Override

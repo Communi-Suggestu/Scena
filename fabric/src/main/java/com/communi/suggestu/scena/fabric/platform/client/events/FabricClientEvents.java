@@ -20,7 +20,9 @@ import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.item.ItemModels;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 
@@ -39,7 +41,7 @@ public final class FabricClientEvents implements IClientEvents {
             }
     );
 
-    private static final HudElement HUD_EVENT_HOOK = (graphics, _) -> HUD_RENDER.invoker().handle(graphics);
+    private static final HudElement HUD_EVENT_HOOK = graphics -> HUD_RENDER.invoker().handle(graphics);
     private static final FabricClientEvents INSTANCE = new FabricClientEvents();
 
     public static FabricClientEvents getInstance() {
@@ -220,7 +222,12 @@ public final class FabricClientEvents implements IClientEvents {
 
     @Override
     public IEventEntryPoint<IRegisterItemModelEvent> getRegisterItemModelEvent() {
-        return handler -> handler.handle(ItemModels.ID_MAPPER::put);
+        return handler -> handler.handle(new IRegisterItemModelEvent.Registrar() {
+            @Override
+            public <T extends ItemModel.Unbaked> void registerModel(final Identifier location, final MapCodec<T> codec) {
+                Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, location, codec);
+            }
+        });
     }
 
     @Override

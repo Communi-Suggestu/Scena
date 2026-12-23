@@ -5,7 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ServerPacketListener;
+import net.minecraft.network.protocol.game.ServerGamePacketListener;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -93,7 +93,7 @@ public interface INetworkChannel
      * @param msg The message to send.
      * @param listener The listener to send the message to.
      */
-    void sendToPlayer(CustomPacketPayload msg, ServerPacketListener listener);
+    void sendToPlayer(CustomPacketPayload msg, ServerGamePacketListener listener);
 
     /**
      * Checks if the given message can be sent to the given player, on this platform.
@@ -116,7 +116,7 @@ public interface INetworkChannel
      * @param listener The listener to send to.
      * @return True if the message can be sent, false otherwise.
      */
-    default boolean canSendTo(final CustomPacketPayload msg, final ServerPacketListener listener) {
+    default boolean canSendTo(final CustomPacketPayload msg, final ServerGamePacketListener listener) {
         return true;
     }
 

@@ -11,7 +11,7 @@ import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
@@ -92,8 +92,8 @@ public final class TerrainCpuBatch
         }
     }
 
-    public static BufferBuilder rotate(final Map<ChunkSectionLayer, BufferBuilder> builders,
-                                       final ChunkSectionLayer layer, final BufferBuilder builder)
+    public static SectionBufferBuilder rotate(final Map<ChunkSectionLayer, SectionBufferBuilder> builders,
+                                              final ChunkSectionLayer layer, final SectionBufferBuilder builder)
     {
         final TerrainCpuBatch batch = CURRENT.get();
         if (batch == null || layer == ChunkSectionLayer.TRANSLUCENT)
@@ -102,7 +102,7 @@ public final class TerrainCpuBatch
         }
         final TerrainBuilderAccess access = (TerrainBuilderAccess) builder;
         final int vertices = access.scena$vertexCount();
-        final int stride = access.scena$format().getVertexSize();
+        final int stride = access.scena$layer().vertexBufferFaceSize() / 4;
         final long builderBytes = (long) vertices * stride;
         batch.maxBuilderBytes = Math.max(batch.maxBuilderBytes, builderBytes);
         if (Boolean.getBoolean("scena.debugTerrainSharding") && ROTATE_LOGS < 10)
@@ -115,7 +115,7 @@ public final class TerrainCpuBatch
         {
             return builder;
         }
-        final MeshData mesh = builder.buildOrThrow();
+        final MeshData mesh = builder.build();
         batch.meshes.computeIfAbsent(layer, ignored -> new ArrayList<>()).add(new OwnedMesh(mesh, batch.current.remove(layer)));
         TerrainShardStats.recordBuilderRotation();
         if (Boolean.getBoolean("scena.debugTerrainSharding"))
@@ -124,7 +124,7 @@ public final class TerrainCpuBatch
         }
         final ByteBufferBuilder buffer = new ByteBufferBuilder(32 * 1024);
         batch.current.put(layer, buffer);
-        final BufferBuilder next = new BufferBuilder(buffer, PrimitiveTopology.QUADS, access.scena$format());
+        final SectionBufferBuilder next = new SectionBufferBuilder(buffer, PrimitiveTopology.QUADS, access.scena$layer());
         builders.put(layer, next);
         return next;
     }
