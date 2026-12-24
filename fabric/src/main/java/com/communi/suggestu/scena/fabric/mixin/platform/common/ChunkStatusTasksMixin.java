@@ -24,9 +24,9 @@ public class ChunkStatusTasksMixin {
             method = "lambda$full$0",
             at = @At("RETURN")
     )
-    private static void onProtoChunkToFullChunkComplete(@Local(name = "chunk") ChunkAccess chunk,
-                                                        @Local(name = "context") WorldGenContext context,
-                                                        @Local(name = "holder") GenerationChunkHolder holder,
+    private static void onProtoChunkToFullChunkComplete(ChunkAccess chunk,
+                                                        WorldGenContext context,
+                                                        GenerationChunkHolder holder,
                                                         CallbackInfoReturnable<ChunkAccess> cir,
                                                         @Local(name = "level") ServerLevel level,
                                                         @Local(name = "levelChunk") LevelChunk levelChunk) {

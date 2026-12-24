@@ -11,9 +11,9 @@ public abstract class SectionBufferBuilderMixin implements TerrainBuilderAccess
 {
     @Override
     @Accessor("vertices")
-    int scena$vertexCount();
+    public abstract int scena$vertexCount();
 
     @Override
     @Accessor("layer")
-    ChunkSectionLayer scena$layer();
+    public abstract ChunkSectionLayer scena$layer();
 }
