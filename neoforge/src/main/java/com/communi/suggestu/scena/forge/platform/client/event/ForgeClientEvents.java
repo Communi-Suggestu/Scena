@@ -9,7 +9,7 @@ import com.communi.suggestu.scena.forge.platform.client.model.unbaked.UnbakedCus
 import com.communi.suggestu.scena.forge.platform.event.EventBusEventEntryPoint;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.core.Registry;
@@ -20,6 +20,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -169,13 +170,21 @@ public final class ForgeClientEvents implements IClientEvents {
     @Override
     public IEventEntryPoint<IRegisterItemModelEvent> getRegisterItemModelEvent()
     {
-        return handler -> handler.handle(new IRegisterItemModelEvent.Registrar() {
-            @Override
-            public <T extends ItemModel.Unbaked> void registerModel(final Identifier location, final MapCodec<T> codec)
-            {
-                Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, location, codec);
+        return EventBusEventEntryPoint.mod(
+            RegisterEvent.class,
+            (registerEvent, handler) -> {
+                if (!ClientRegistries.ITEM_MODEL_TYPE.equals(registerEvent.getRegistryKey())) {
+                    return;
+                }
+                handler.handle(new IRegisterItemModelEvent.Registrar() {
+                    @Override
+                    public <T extends ItemModel.Unbaked> void registerModel(final Identifier location, final MapCodec<T> codec)
+                    {
+                        registerEvent.register(ClientRegistries.ITEM_MODEL_TYPE, location, () -> codec);
+                    }
+                });
             }
-        });
+        );
     }
 
     @Override
