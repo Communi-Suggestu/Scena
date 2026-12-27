@@ -3,6 +3,8 @@ package com.communi.suggestu.scena.forge.platform.client.model;
 import com.communi.suggestu.scena.core.client.models.IModelManager;
 import com.communi.suggestu.scena.core.client.models.processing.DeconstructedModelPartComponent;
 import com.communi.suggestu.scena.core.util.SingleBlockBlockAndTintGetter;
+import com.communi.suggestu.scena.core.IScenaPlatform;
+import com.communi.suggestu.scena.forge.platform.ForgeScenaPlatform;
 import com.communi.suggestu.scena.forge.platform.client.model.unbaked.UnbakedCustomModelWrapper;
 import com.google.common.collect.Maps;
 import com.mojang.serialization.DataResult;
@@ -24,12 +26,16 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.core.Registry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -45,6 +51,8 @@ public final class ForgeModelManager implements IModelManager
     }
 
 
+    private final List<Consumer<IItemModelPropertyRegistrar>> modelPropertyRegistrars = Collections.synchronizedList(new ArrayList<>());
+
     private final Map<
         MapCodec<? extends BlockStateModel.Unbaked>,
         MapCodec<UnbakedCustomModelWrapper<?>>
@@ -52,24 +60,46 @@ public final class ForgeModelManager implements IModelManager
 
     private ForgeModelManager()
     {
+        // Built-in client registries are frozen during client bootstrap and only writable inside
+        // NeoForge's RegisterEvent unfreeze window. Queue property registrations and dispatch them
+        // when the matching registry's RegisterEvent fires, matching the item model registration path.
+        ((ForgeScenaPlatform) IScenaPlatform.getInstance()).getModBus().addListener(
+                EventPriority.NORMAL, false, RegisterEvent.class,
+                event -> {
+                    if (event instanceof RegisterEvent registerEvent) {
+                        onRegisterEvent(registerEvent);
+                    }
+                }
+        );
     }
 
-    @Override
-    public void registerItemModelProperty(final Consumer<IItemModelPropertyRegistrar> callback)
+    private void onRegisterEvent(final RegisterEvent registerEvent)
     {
-        callback.accept(new IItemModelPropertyRegistrar() {
+        final var registryKey = registerEvent.getRegistryKey();
+        if (!ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE.equals(registryKey)
+                && !ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE.equals(registryKey)) {
+            return;
+        }
+
+        modelPropertyRegistrars.forEach(callback -> callback.accept(new IItemModelPropertyRegistrar() {
             @Override
             public void registerRangeProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends RangeSelectItemModelProperty> property)
             {
-                Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, name, property);
+                registerEvent.register(ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, name, () -> property);
             }
 
             @Override
             public void registerConditionalProperty(final @NotNull Identifier name, final @NotNull MapCodec<? extends ConditionalItemModelProperty> property)
             {
-                Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, name, property);
+                registerEvent.register(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, name, () -> property);
             }
-        });
+        }));
+    }
+
+    @Override
+    public void registerItemModelProperty(final Consumer<IItemModelPropertyRegistrar> callback)
+    {
+        modelPropertyRegistrars.add(callback);
     }
 
     @Override
