@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.communi.suggestu.scena.fabric.mixin",
-  "plugin": "com.communi.suggestu.scena.mixin.terrain.TerrainShardingMixinPlugin",
+  "plugin": "com.communi.suggestu.scena.mixin.compat.ChunkLoadCompatMixinPlugin",
   "compatibilityLevel": "JAVA_16",
   "mixins": [
     "platform.common.ChunkAccessMixin",
@@ -14,6 +14,7 @@
     "platform.common.PlayerListMixin",
     "platform.common.PlayerScopingMixin",
     "platform.common.ServerChunkCacheMixin",
+    "platform.compat.LithiumServerChunkCacheCompatMixin",
     "platform.common.TagValueInputMixin",
     "platform.common.TagValueOutputMixin"
   ],
